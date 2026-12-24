@@ -1,44 +1,42 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+// Same origin in production; `next dev` talks to the API on port 8000.
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:8000" : "");
 
-export async function getJobs() {
-  const res = await fetch(`${API_BASE_URL}/jobs/`, {
-    cache: "no-store",
-  });
+export type Verdict = "eligible" | "check" | "difficult";
 
-  if (!res.ok) {
-    throw new Error("Failed to fetch jobs");
-  }
+export type Finding = {
+  kind: "language" | "visa" | "experience";
+  subject: string;
+  level: string | null;
+  status: string;
+  evidence: string;
+};
 
-  return res.json();
-}
+export type CheckResult = {
+  verdict: Verdict;
+  reasons: string[];
+  findings: Finding[];
+  not_checked: string[];
+};
 
-export async function getAnalysis() {
-  const res = await fetch(`${API_BASE_URL}/analysis/`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to fetch analysis");
-  }
-
-  return res.json();
-}
-
-export async function runRecommendations(payload: {
-  skills: string[];
-  preferred_countries: string[];
+export async function checkPosting(payload: {
+  text: string;
+  languages: Record<string, string>;
   visa_needed: boolean;
-}) {
-  const res = await fetch(`${API_BASE_URL}/recommendations/run`, {
+}): Promise<CheckResult> {
+  const res = await fetch(`${API_BASE_URL}/check`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(60_000),
   });
 
+  if (res.status === 413 || res.status === 422) {
+    throw new Error("This text is too long. Paste only the job posting itself.");
+  }
   if (!res.ok) {
-    throw new Error("Failed to run recommendations");
+    throw new Error("The server could not check this posting. Please try again.");
   }
 
   return res.json();

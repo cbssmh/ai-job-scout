@@ -1,39 +1,17 @@
-# AI Job Scout Next.js Client
+# AI Job Scout web screen
 
-This directory contains the React/Next.js client for the FastAPI backend. `docker compose up` starts it together with the API.
+One page: paste a job posting, choose your languages and visa need, and get a
+verdict with the quoted sentences. It calls `POST /check`.
 
-## Role
+`npm run build` writes static files to `web/out`. The API serves them at `/`,
+so the Docker image is one container for both.
 
-- Fetch stored jobs from `GET /jobs/`
-- Run recommendations through `POST /recommendations/run`
-- Display recommendation score components and stored job cards
-
-The backend API is the source of truth for analysis and scoring behavior.
-
-## Run Locally
-
-Start the FastAPI backend from the repository root:
+## Run locally
 
 ```bash
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload    # repository root
+cd web && npm install && npm run dev
 ```
 
-Then start the Next.js client:
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-Open:
-
-```text
-http://localhost:3000
-```
-
-Optional API base URL:
-
-```env
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-```
+Open http://localhost:3000. Set `NEXT_PUBLIC_API_BASE_URL` if the API is not on
+port 8000.

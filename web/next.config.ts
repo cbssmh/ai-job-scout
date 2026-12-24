@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Plain files that the API container serves itself.
+  output: "export",
 };
 
 export default nextConfig;
