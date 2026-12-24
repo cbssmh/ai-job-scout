@@ -19,7 +19,7 @@ flowchart LR
     I --> J["POST /recommendations/run"]
     J --> K["RecommendationScorer"]
     K --> L["RecommendationBuilder"]
-    L --> M["Streamlit or Next.js client"]
+    L --> M["Next.js web client"]
 ```
 
 The API can also receive jobs directly through `POST /jobs/`, which calls `create_job()` instead of the crawler script.
@@ -180,9 +180,7 @@ and [`phase3-runtime-evidence.md`](phase3-runtime-evidence.md).
 
 ## Clients
 
-The Docker Compose dashboard is Streamlit at `frontend/dashboard.py`. It calls the local FastAPI API and provides tabs for recommendations, stored jobs, and analysis results.
-
-The Next.js app under `web/` is an additional client. It fetches jobs and runs recommendations through `web/src/lib/api.ts`. It is not started by Docker Compose.
+The Next.js app under `web/` is the only client. It fetches jobs and runs recommendations through `web/src/lib/api.ts`. Docker Compose starts it with the API.
 
 ## Current Limitations
 
@@ -200,7 +198,7 @@ The Next.js app under `web/` is an additional client. It fetches jobs and runs r
 - Phase 2B application controls are locally verified; this document does not
   claim they are deployed to Azure.
 - There is no background worker; analysis runs synchronously through the API request.
-- Streamlit and Next.js behavior is not covered by automated tests.
+- Next.js behavior is not covered by automated tests.
 - Greenhouse API failures and successful OpenAI response shape variations are not fully covered by current tests.
 - Crawled descriptions are stored whole, but the LLM receives only the first
   32,000 characters (the raw text, HTML included). Visa or language conditions
