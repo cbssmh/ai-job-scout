@@ -115,6 +115,15 @@ def test_harmless_sentences_stay_eligible(sentence):
     assert judge(f"{ENGLISH_OK} {sentence}", ENGLISH_C1, False)["verdict"] == "eligible"
 
 
+def test_stated_years_of_experience_need_a_look():
+    result = judge(f"{ENGLISH_OK} 5+ years of experience required.", ENGLISH_C1, False)
+    assert result["verdict"] == "check"
+
+
+def test_company_age_is_not_an_experience_requirement():
+    assert judge(f"{ENGLISH_OK} We were founded 10 years ago.", ENGLISH_C1, False)["verdict"] == "eligible"
+
+
 def test_evidence_is_quoted_from_the_posting():
     text = "About us\n- Fluent German is required.\n- 5+ years of experience.\n" + SPONSOR
     result = judge(text, ENGLISH_C1, True)
