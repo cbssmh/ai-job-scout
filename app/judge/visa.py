@@ -6,14 +6,15 @@ from app.judge.models import Finding
 
 _TOPIC = re.compile(
     r"\bvisa\b(?!\s*(?:card|inc\b))|sponsorship|\bsponsor\b|work permit|work authori[sz]ation|authori[sz]ed to work"
-    r"|right to work|eligib\w+ to work|citizen|based in the eu\b|arbeitsgenehmigung|arbeitserlaubnis|aufenthaltstitel|blue card",
+    r"|right to (?:live and )?work|eligib\w+ to work|citizen|based in the eu\b|arbeitsgenehmigung|arbeitserlaubnis|aufenthaltstitel|blue card",
     re.I,
 )
 _REFUSES = re.compile(
     r"(?:unable|not able|cannot|can't|can not|won't|will not|do not|don't|does not|doesn't|not in a position)\b[^.;]{0,40}\bsponsor"
     r"|\bno (?:visa )?sponsorship\b|sponsorship[^.;]{0,30}\b(?:not|unavailable)\b(?! guaranteed)"
     r"|without (?:the need for |requiring )?(?:visa )?sponsorship"
-    r"|\bmust (?:already )?(?:have|hold|possess|be)\b[^.;]{0,60}(?:right to work|work permit|work authori|authori[sz]ed to work|eligib\w+ to work)",
+    r"|\brequires? (?:an )?existing right to (?:live and )?work"
+    r"|\bmust (?:already )?(?:have|hold|possess|be)\b[^.;]{0,60}(?:right to (?:live and )?work|work permit|work authori|authori[sz]ed to work|eligib\w+ to work)",
     re.I,
 )
 _OFFERS = re.compile(

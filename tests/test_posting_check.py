@@ -64,6 +64,8 @@ def test_verdicts(text, expected):
     [
         (SPONSOR, "eligible"),
         ("Visa sponsorship is available.", "eligible"),
+        ("Applicants must already hold the right to live and work in the UK.", "difficult"),
+        ("This role requires an existing right to work in the UK.", "difficult"),
         ("We are happy to sponsor your work visa.", "eligible"),
         ("We're able to offer visa sponsorship.", "eligible"),
         ("We are not able to offer visa sponsorship.", "difficult"),
@@ -150,3 +152,21 @@ def test_posting_text_is_not_logged(caplog):
     with caplog.at_level("INFO"):
         TestClient(app).post("/check", json={"text": "SECRET-MARKER German required."})
     assert "SECRET-MARKER" not in caplog.text
+
+
+def test_willingness_to_learn_is_not_a_missing_language():
+    text = "You are proficient in English and are open to learning German."
+    result = judge(text, {"english": "C1"}, False)
+
+    assert result["verdict"] == "check"
+    assert {f.status for f in result["findings"]} == {"unclear"}
+
+
+def test_dash_keeps_not_required_on_its_own_language():
+    text = "We speak and operate in English - knowledge of German is not required."
+    findings = judge(text, {"english": "C1"}, False)["findings"]
+
+    assert {(f.subject, f.status) for f in findings} == {
+        ("english", "unclear"),
+        ("german", "not_required"),
+    }
