@@ -44,6 +44,7 @@ def test_openai_provider_config_uses_explicit_timeout_and_zero_retries():
     assert result.provider == "openai"
     mock_openai.assert_called_once_with(
         api_key="test-openai-key",
+        base_url="https://api.openai.com/v1",
         timeout=30.0,
         max_retries=0,
     )

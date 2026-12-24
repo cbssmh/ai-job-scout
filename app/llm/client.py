@@ -81,6 +81,7 @@ def get_llm_client_config(config: Settings | None = None) -> LLMClientConfig:
             model=model,
             client=OpenAI(
                 api_key=api_key,
+                base_url=config.openai_base_url,
                 timeout=PROVIDER_TIMEOUT_SECONDS,
                 max_retries=PROVIDER_MAX_RETRIES,
             ),

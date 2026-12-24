@@ -7,6 +7,8 @@ type Props = {
 
 export default function RecommendationCard({ job }: Props) {
   const score = job.match_score ?? 0;
+  // A posting that could not be scored must not read as a 0% match.
+  const unscored = job.reason?.startsWith("판정 실패") ?? false;
 
   const matchLabel =
     score >= 90 ? "High Match" : score >= 70 ? "Strong Match" : "Match";
@@ -50,9 +52,9 @@ export default function RecommendationCard({ job }: Props) {
             <span
               className={`text-[10px] uppercase font-bold tracking-widest ${matchLabelColor}`}
             >
-              {matchLabel}
+              {unscored ? "확인 필요" : matchLabel}
             </span>
-            <span className="text-2xl font-black text-white">{score}%</span>
+            <span className="text-2xl font-black text-white">{unscored ? "?" : `${score}%`}</span>
           </div>
         </div>
 

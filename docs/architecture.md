@@ -115,8 +115,13 @@ The current code commits inside repository/service functions:
 - `upsert_job()` commits created, unchanged, and updated paths.
 - `AnalysisRepository.save_analysis()` commits analysis writes and job status changes.
 
-`analyze_all_jobs()` rolls back the failing job, stops the batch, and returns a
-structured partial or failed outcome while preserving earlier per-job commits.
+`analyze_all_jobs()` rolls back the failing job, continues with the next one, and
+returns a structured partial or failed outcome while preserving per-job commits.
+Three failures in a row stop the batch. A posting that cannot be scored stays in
+the recommendation list, marked as needing a check.
+
+Known limit: the API runs as one process with one SQLite file, so losing either
+stops the whole service.
 There is no external unit-of-work abstraction yet.
 
 ## External API Failure Behavior

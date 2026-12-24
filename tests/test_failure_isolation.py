@@ -3,9 +3,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.agents import job_analyst
+from app.db import models
 from app.db.database import Base
 from app.db.models import Job
-from app.db.schemas import JobCreate
+from app.db.schemas import JobCreate, RecommendationResponse
+from app.services import recommend_service
 from scripts import fetch_greenhouse_jobs as ingestion
 
 
@@ -102,3 +104,63 @@ def test_only_the_llm_input_is_truncated(monkeypatch):
     assert "visa sponsorship" not in sent[0]
     # The rule-based fallback still reads the whole description.
     assert result["visa_sponsorship"] == "possible"
+
+
+def _seeded_session(count: int):
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=engine)
+    db = sessionmaker(bind=engine)()
+    for i in range(1, count + 1):
+        db.add(models.Job(source="t", title=f"job{i}", company="c", url=f"u{i}", description_raw="python"))
+    db.commit()
+    return db
+
+
+def test_one_failing_posting_does_not_block_the_rest(monkeypatch):
+    def analyze(text, title):
+        if title == "job1":
+            raise RuntimeError("boom")
+        return {"tech_stack": "python", "summary": "ok"}
+
+    monkeypatch.setattr(recommend_service, "analyze_job_text", analyze)
+    with _seeded_session(3) as db:
+        result = recommend_service.analyze_all_jobs(db)
+
+    assert result["status"] == "partial"
+    assert len(result["completed"]) == 2
+    assert result["remaining_count"] == 1
+
+
+def test_repeated_failures_stop_the_batch(monkeypatch):
+    calls = []
+
+    def analyze(text, title):
+        calls.append(title)
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(recommend_service, "analyze_job_text", analyze)
+    with _seeded_session(5) as db:
+        result = recommend_service.analyze_all_jobs(db)
+
+    assert result["status"] == "failed"
+    assert len(calls) == recommend_service.MAX_CONSECUTIVE_FAILURES
+
+
+def test_unscorable_posting_stays_in_the_list(monkeypatch):
+    original = recommend_service.RecommendationScorer.score
+
+    def score(self, context, request):
+        if context.title == "job1":
+            raise RuntimeError("boom")
+        return original(self, context, request)
+
+    monkeypatch.setattr(recommend_service.RecommendationScorer, "score", score)
+    with _seeded_session(2) as db:
+        for job in db.query(models.Job).all():
+            db.add(models.JobAnalysis(job_id=job.id, tech_stack="python", summary="ok"))
+        db.commit()
+        result = recommend_service.get_recommendations(db)
+
+    assert {item["title"] for item in result} == {"job1", "job2"}
+    assert all(RecommendationResponse(**item) for item in result)
+    assert [i for i in result if i["title"] == "job1"][0]["reason"] == "판정 실패: 확인 필요"

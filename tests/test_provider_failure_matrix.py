@@ -268,7 +268,7 @@ def test_failure_after_success_returns_partial_progress_and_remaining_work(
     assert body["selected_count"] == 3
     assert len(body["completed"]) == 1
     assert body["degraded"] == []
-    assert len(body["failed"]) == 1
+    assert len(body["failed"]) == 2
     assert body["failed"][0]["error_type"] == "ValueError"
     assert body["remaining_count"] == 2
     assert completions.calls == 1

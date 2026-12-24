@@ -55,7 +55,7 @@ PROVIDER_ANALYSIS_ENABLED=false
 LLM_PROVIDER=nvidia
 NVIDIA_API_KEY=your_nvidia_api_key_here
 NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_MODEL=z-ai/glm-5.2
+NVIDIA_MODEL=z-ai/glm-5.3-flash
 OPENAI_API_KEY=your_openai_api_key_here
 OPENAI_MODEL=gpt-4.1-mini
 ```
