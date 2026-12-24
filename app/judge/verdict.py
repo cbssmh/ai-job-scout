@@ -32,6 +32,8 @@ def judge(text: str, languages: dict[str, str], visa_needed: bool) -> dict:
         reasons.append("Visa sponsorship is not mentioned.")
     if "unclear" in statuses:
         reasons.append("Some sentences could not be read with confidence.")
+    if experience:
+        reasons.append("Years of experience are mentioned; compare them with yours.")
 
     if "unmet" in statuses:
         result = "difficult"
@@ -46,5 +48,5 @@ def judge(text: str, languages: dict[str, str], visa_needed: bool) -> dict:
         "verdict": result,
         "reasons": reasons,
         "findings": language + visa + experience,
-        "not_checked": ["years of experience", "skills", "salary"],
+        "not_checked": ["years of experience", "skills", "salary"],  # years are flagged, not compared
     }
