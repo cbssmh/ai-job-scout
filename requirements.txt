@@ -5,6 +5,5 @@ pydantic
 python-dotenv
 openai
 requests
-streamlit
 azure-monitor-opentelemetry
 pytest

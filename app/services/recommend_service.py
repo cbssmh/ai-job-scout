@@ -123,12 +123,8 @@ def get_recommendations_by_profile(db: Session, request: RecommendationRequest):
     scorer = RecommendationScorer()
     builder = RecommendationBuilder()
 
-    logger.info(
-        "recommendation run started skills=%s preferred_countries=%s visa_needed=%s",
-        request.skills,
-        request.preferred_countries,
-        request.visa_needed,
-    )
+    # The submitted profile is personal, so it is not logged.
+    logger.info("recommendation run started")
 
     rows = recommendation_repository.get_jobs_with_analysis()
     recommendations = []
