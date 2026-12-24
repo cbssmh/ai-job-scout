@@ -82,7 +82,9 @@ export default function JobDetailPage() {
 
             <section className="mt-8 rounded-2xl border border-white/5 bg-[#111111] p-6">
               <h2 className="text-xl font-bold">AI Analysis</h2>
-              {(state.job.description_raw?.length ?? 0) > MAX_LLM_DESCRIPTION_CHARS && (
+              {/* The rule-based fallback reads the whole text, so no notice for it. */}
+              {state.analysis?.analysis_outcome !== "degraded_fallback" &&
+                (state.job.description_raw?.length ?? 0) > MAX_LLM_DESCRIPTION_CHARS && (
                 <p className="mt-2 text-xs text-amber-300">
                   공고가 길어 LLM 분석에는 원문(HTML 포함) 앞 32,000자만 쓰입니다. 뒤에 있는 비자·언어 조건은
                   빠졌을 수 있으니 원문을 확인하세요.
