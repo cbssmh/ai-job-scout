@@ -202,7 +202,10 @@ The Next.js app under `web/` is an additional client. It fetches jobs and runs r
 - There is no background worker; analysis runs synchronously through the API request.
 - Streamlit and Next.js behavior is not covered by automated tests.
 - Greenhouse API failures and successful OpenAI response shape variations are not fully covered by current tests.
-- Older similarity-oriented helper modules exist, but the active `/recommendations/run` route uses `RecommendationScorer`.
+- Crawled descriptions are stored whole, but the LLM receives only the first
+  32,000 characters (the raw text, HTML included). Visa or language conditions
+  written after that point can be missed by the LLM analysis. The rule-based
+  fallback reads the whole text. `POST /jobs/` still rejects longer descriptions.
 
 ## Future Production Work
 

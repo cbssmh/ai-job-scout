@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from app.domain.analysis_outcome import (
     ANALYSIS_OUTCOME_DEGRADED_FALLBACK,
@@ -6,6 +7,12 @@ from app.domain.analysis_outcome import (
     FALLBACK_SUMMARY_PREFIX,
 )
 from app.llm.client import LLMClientConfig, get_llm_client_config
+
+logger = logging.getLogger(__name__)
+
+# Known limit: the LLM only sees this many characters of a description, so
+# conditions written after it (often visa or language) can be missed.
+MAX_LLM_DESCRIPTION_CHARS = 32_000
 
 SYSTEM_PROMPT = """
 You are a job posting analysis assistant.
@@ -140,12 +147,20 @@ def analyze_job_text_rule_based(text: str, title: str = "") -> dict:
 
 
 def analyze_job_text(text: str, title: str = "") -> dict:
+    if len(text) > MAX_LLM_DESCRIPTION_CHARS:
+        logger.warning(
+            "description truncated for LLM title=%s length=%s limit=%s",
+            title,
+            len(text),
+            MAX_LLM_DESCRIPTION_CHARS,
+        )
+
     prompt = f"""
 Job title:
 {title}
 
 Job description:
-{text}
+{text[:MAX_LLM_DESCRIPTION_CHARS]}
 
 Return JSON only.
 """
