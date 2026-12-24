@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db.database import Base, engine
 from app.llm.client import get_llm_client_config
+from app.api.routes_check import router as check_router
 from app.api.routes_health import router as health_router
 from app.api.routes_jobs import router as jobs_router
 from app.api.routes_recommend import router as analysis_router
@@ -29,6 +30,7 @@ if settings.provider_analysis_enabled:
 app = FastAPI(title="AI Job Scout Agent")
 
 app.include_router(health_router)
+app.include_router(check_router)
 app.include_router(jobs_router)
 app.include_router(analysis_router)
 app.include_router(recommendations_router)
