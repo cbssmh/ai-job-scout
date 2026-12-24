@@ -31,11 +31,10 @@ def _build_content_hash(job_data: JobCreate) -> str:
     )
 
 
-def create_job(db: Session, job_data: JobCreate) -> Job:
-    now = datetime.utcnow()
+def _insert_job(db: Session, job_data: JobCreate, content_hash: str, now: datetime) -> Job:
     job = Job(
         **job_data.model_dump(),
-        content_hash=_build_content_hash(job_data),
+        content_hash=content_hash,
         status=JOB_STATUS_ACTIVE,
         first_seen_at=now,
         last_seen_at=now,
@@ -46,22 +45,17 @@ def create_job(db: Session, job_data: JobCreate) -> Job:
     return job
 
 
+def create_job(db: Session, job_data: JobCreate) -> Job:
+    return _insert_job(db, job_data, _build_content_hash(job_data), datetime.utcnow())
+
+
 def upsert_job(db: Session, job_data: JobCreate) -> JobUpsertResult:
     now = datetime.utcnow()
     content_hash = _build_content_hash(job_data)
 
     existing = db.query(Job).filter(Job.url == job_data.url).first()
     if existing is None:
-        job = Job(
-            **job_data.model_dump(),
-            content_hash=content_hash,
-            status=JOB_STATUS_ACTIVE,
-            first_seen_at=now,
-            last_seen_at=now,
-        )
-        db.add(job)
-        db.commit()
-        db.refresh(job)
+        job = _insert_job(db, job_data, content_hash, now)
         return JobUpsertResult(job=job, result=UPSERT_CREATED)
 
     if existing.content_hash == content_hash:

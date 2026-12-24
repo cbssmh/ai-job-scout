@@ -133,7 +133,7 @@ match_score = 100
 ## Known Limitations
 
 - Skill matching is exact token matching, not semantic matching.
-- The active recommendation route returns `similarity_score=null`; similarity-oriented helper modules are not wired into `/recommendations/run`.
+- The active recommendation route returns `similarity_score=null`; no similarity calculation is implemented.
 - Bonuses are fixed at `10` and are not configurable.
 - The scorer does not account for seniority, salary, remote policy, job freshness, or user deal-breakers.
 - LLM extraction quality affects the input fields, even though the final arithmetic is deterministic.

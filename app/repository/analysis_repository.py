@@ -7,6 +7,15 @@ from app.db.models import Job, JobAnalysis
 from app.domain.analysis_outcome import FALLBACK_SUMMARY_PREFIX
 from app.domain.job_lifecycle import JOB_STATUS_ACTIVE, JOB_STATUS_UPDATED
 
+ANALYSIS_FIELDS = (
+    "role",
+    "tech_stack",
+    "experience_level",
+    "language_requirement",
+    "visa_sponsorship",
+    "summary",
+)
+
 
 class AnalysisRepository:
     def __init__(self, db: Session):
@@ -43,15 +52,11 @@ class AnalysisRepository:
             self.db.delete(existing)
             self.db.flush()
 
-        row = JobAnalysis(
-            job_id=job.id,
-            role=str(analyzed.get("role", "")) if analyzed.get("role") is not None else None,
-            tech_stack=str(analyzed.get("tech_stack", "")) if analyzed.get("tech_stack") is not None else None,
-            experience_level=str(analyzed.get("experience_level", "")) if analyzed.get("experience_level") is not None else None,
-            language_requirement=str(analyzed.get("language_requirement", "")) if analyzed.get("language_requirement") is not None else None,
-            visa_sponsorship=str(analyzed.get("visa_sponsorship", "")) if analyzed.get("visa_sponsorship") is not None else None,
-            summary=str(analyzed.get("summary", "")) if analyzed.get("summary") is not None else None,
-        )
+        values = {
+            field: None if analyzed.get(field) is None else str(analyzed[field])
+            for field in ANALYSIS_FIELDS
+        }
+        row = JobAnalysis(job_id=job.id, **values)
 
         self.db.add(row)
         job.last_analyzed_at = datetime.utcnow()

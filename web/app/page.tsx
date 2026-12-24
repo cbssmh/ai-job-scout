@@ -24,7 +24,7 @@ export default function HomePage() {
         setLoadingJobs(true);
         const data = await getJobs();
         setJobs(Array.isArray(data) ? data : []);
-      } catch (err) {
+      } catch {
         setError("jobs 데이터를 불러오지 못했습니다.");
       } finally {
         setLoadingJobs(false);
@@ -51,14 +51,8 @@ export default function HomePage() {
         visa_needed: visaNeeded,
       });
 
-      if (Array.isArray(data)) {
-        setRecommendations(data);
-      } else if (data.recommendations) {
-        setRecommendations(data.recommendations);
-      } else {
-        setRecommendations([data]);
-      }
-    } catch (err) {
+      setRecommendations(data);
+    } catch {
       setError("recommendations 실행에 실패했습니다.");
     } finally {
       setLoadingRecommendations(false);

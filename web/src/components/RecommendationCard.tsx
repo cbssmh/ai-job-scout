@@ -18,11 +18,6 @@ export default function RecommendationCard({ job }: Props) {
       ? "text-zinc-300"
       : "text-purple-300";
 
-  const tagList =
-    job.matched_skills && job.matched_skills.length > 0
-      ? job.matched_skills
-      : [];
-
   const companyInitial = (job.company ?? "U").charAt(0).toUpperCase();
 
   return (
@@ -61,19 +56,6 @@ export default function RecommendationCard({ job }: Props) {
           </div>
         </div>
 
-        {tagList.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-4 mt-4">
-            {tagList.slice(0, 4).map((skill) => (
-              <span
-                key={skill}
-                className="px-2 py-0.5 bg-[#262626] text-[10px] rounded text-zinc-300 border border-white/10"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
-        )}
-
         <div className="grid grid-cols-2 gap-3 mt-1">
           <div className="rounded-xl bg-[#1a1a1a] p-3">
             <p className="text-zinc-500 text-xs">Skill Score</p>
@@ -100,24 +82,6 @@ export default function RecommendationCard({ job }: Props) {
             </p>
           </div>
         </div>
-
-        {job.missing_skills && job.missing_skills.length > 0 && (
-          <div className="mt-4">
-            <p className="text-xs text-zinc-500 mb-2 uppercase tracking-wide">
-              Missing Skills
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {job.missing_skills.slice(0, 4).map((skill) => (
-                <span
-                  key={skill}
-                  className="px-2 py-0.5 bg-red-500/10 text-[10px] rounded text-red-300 border border-red-500/20"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="pt-4 border-t border-white/5 flex justify-between items-center mt-4">
           <span className="text-[10px] text-zinc-500">
