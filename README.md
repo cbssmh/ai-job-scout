@@ -365,8 +365,7 @@ The application includes:
 - bounded analysis batches with structured completed, degraded, failed, and remaining-work outcomes;
 - explainable recommendation scoring using skills, language, visa, and location signals;
 - FastAPI endpoints for jobs, analysis, recommendations, and health;
-- a Streamlit dashboard;
-- and an additional Next.js client.
+- and a Next.js web client.
 
 The recommendation result is deterministic after the analysis stage:
 
@@ -398,15 +397,13 @@ See the [scoring system](docs/scoring-system.md) for the exact rules and example
 │   ├── main.py                     # API entry point
 │   └── telemetry.py                # environment-gated Azure Monitor setup
 ├── docs/                           # architecture, operations, evidence, and decisions
-├── frontend/
-│   └── dashboard.py                # Streamlit dashboard
 ├── infra/
 │   └── terraform/                  # unreleased Terraform engineering addendum
 ├── scripts/                        # ingestion, seed, provider, and retired bootstrap reference
 ├── tests/                          # unit and workflow integration tests
-├── web/                            # additional Next.js client
+├── web/                            # Next.js web client
 ├── Dockerfile                      # directly executable API image
-├── docker-compose.yml              # local API and dashboard runtime
+├── docker-compose.yml              # local API and web runtime
 └── requirements.txt                # Python dependencies
 ```
 
@@ -451,7 +448,7 @@ http://localhost:8000/docs
 docker compose up --build
 ```
 
-This starts the API and Streamlit dashboard using the repository's local development configuration.
+This starts the API (`http://localhost:8000`) and the web client (`http://localhost:3000`).
 
 ### Tests
 

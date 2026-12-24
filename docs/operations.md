@@ -27,7 +27,7 @@ Validate the compose file:
 docker compose config
 ```
 
-Start the API and Streamlit dashboard:
+Start the API and web client:
 
 ```bash
 docker compose up --build -d
@@ -36,7 +36,7 @@ docker compose up --build -d
 Services:
 
 - API: `http://localhost:8000`
-- Streamlit dashboard: `http://localhost:8501`
+- Web client: `http://localhost:3000`
 
 Stop services:
 
@@ -230,12 +230,12 @@ ls -l jobs.db
 curl http://localhost:8000/health/db
 ```
 
-Docker dashboard waits for API:
+Docker web client waits for API:
 
 ```bash
 docker compose ps
 docker compose logs -f api
-docker compose logs -f dashboard
+docker compose logs -f web
 ```
 
 Recommendation results are empty:
@@ -259,7 +259,7 @@ Docker logs:
 
 ```bash
 docker compose logs -f api
-docker compose logs -f dashboard
+docker compose logs -f web
 ```
 
 Never log environment-variable values, authorization headers, Key Vault secret

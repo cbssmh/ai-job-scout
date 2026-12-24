@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import RecommendationCard from "../src/components/RecommendationCard";
-import Sidebar from "../src/components/Sidebar";
 import StatsCard from "../src/components/StatsCard";
 import { getJobs, runRecommendations } from "../src/lib/api";
 import type { Job, Recommendation } from "../src/types";
@@ -75,21 +74,15 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-black text-white px-4 py-6 md:px-6">
-      <div className="mx-auto max-w-[1440px] lg:flex lg:gap-6">
-        <Sidebar />
-
-        <div className="flex-1">
+      <div className="mx-auto max-w-[1440px]">
+        <div>
           <div className="mb-10">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-zinc-500 mb-3">
-              Precision Intelligence
-            </p>
             <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-3">
-              AI Job Scout Dashboard
+              AI Job Scout
             </h1>
             <p className="text-zinc-400 max-w-2xl">
-              FastAPI 기반 AI 채용 추천 시스템 프론트엔드. 실시간 채용 공고,
-              AI 분석 파이프라인, explainable recommendation scoring을 한 화면에서
-              확인합니다.
+              수집한 채용 공고를 내 기술, 희망 국가, 비자 필요 여부와
+              비교합니다.
             </p>
           </div>
 
@@ -120,10 +113,6 @@ export default function HomePage() {
                   Recommendation Engine
                 </p>
                 <h2 className="text-2xl font-bold">Run Recommendations</h2>
-              </div>
-
-              <div className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-xs text-cyan-300">
-                Curator Active
               </div>
             </div>
 
