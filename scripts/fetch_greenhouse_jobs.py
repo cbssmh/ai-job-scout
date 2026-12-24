@@ -7,7 +7,7 @@ from app.domain.job_lifecycle import (
     UPSERT_UNCHANGED,
     UPSERT_UPDATED,
 )
-from app.db.schemas import JobCreate
+from app.db.schemas import CrawledJob
 from app.crawler.greenhouse import fetch_greenhouse_jobs
 from app.logging_config import configure_logging
 from app.services.job_service import upsert_job
@@ -22,12 +22,22 @@ def main():
 
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
+    failed_boards = []
 
     try:
         for token in BOARD_TOKENS:
             logger.info("job ingestion fetching board=%s", token)
 
-            jobs = fetch_greenhouse_jobs(token)
+            try:
+                jobs = fetch_greenhouse_jobs(token)
+            except Exception as e:
+                failed_boards.append(token)
+                logger.exception(
+                    "job ingestion board failed board=%s error_type=%s",
+                    token,
+                    type(e).__name__,
+                )
+                continue
             logger.info("job ingestion fetched board=%s matched_count=%s", token, len(jobs))
 
             created = 0
@@ -36,9 +46,8 @@ def main():
             failed = 0
 
             for job in jobs:
-                job_data = JobCreate(**job)
-
                 try:
+                    job_data = CrawledJob(**job)
                     result = upsert_job(db, job_data)
                     if result.result == UPSERT_CREATED:
                         created += 1
@@ -52,7 +61,7 @@ def main():
                     logger.exception(
                         "job ingestion failed board=%s url=%s error_type=%s",
                         token,
-                        job["url"],
+                        job.get("url"),
                         type(e).__name__,
                     )
 
@@ -66,10 +75,14 @@ def main():
                 failed,
             )
 
-        logger.info("job ingestion finished")
+        logger.info("job ingestion finished failed_boards=%s", failed_boards)
 
     finally:
         db.close()
+
+    # Keep going past a broken board, but still report the run as failed.
+    if failed_boards:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
