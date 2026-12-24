@@ -1,7 +1,6 @@
 name: Production deployment
 
-# Manual only: the Azure Container Registry this workflow pushes to no longer exists.
-# Recreate it and its role assignments before running or restoring the push trigger.
+# Manual only: deploy on purpose, not on every push. See docs/operations.md.
 on:
   workflow_dispatch:
 
