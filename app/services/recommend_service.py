@@ -15,6 +15,10 @@ from app.scoring.recommendation_scorer import RecommendationScorer
 logger = logging.getLogger(__name__)
 _analysis_execution_lock = Lock()
 
+# One bad posting is skipped. This many failures in a row means something shared
+# (database, configuration) is broken, so the batch stops.
+MAX_CONSECUTIVE_FAILURES = 3
+
 
 class AnalysisAlreadyRunningError(RuntimeError):
     pass
@@ -39,6 +43,7 @@ def _analyze_all_jobs_locked(db: Session, limit: int):
     completed = []
     degraded = []
     failed = []
+    consecutive_failures = 0
 
     logger.info("analysis batch started selected_count=%s limit=%s", len(jobs), limit)
 
@@ -53,6 +58,7 @@ def _analyze_all_jobs_locked(db: Session, limit: int):
                 degraded.append(row)
             else:
                 completed.append(row)
+            consecutive_failures = 0
             logger.info("analysis succeeded job_id=%s title=%s", job.id, job.title)
 
         except Exception as e:
@@ -66,13 +72,15 @@ def _analyze_all_jobs_locked(db: Session, limit: int):
                 }
             )
             logger.exception("analysis failed job_id=%s title=%s error=%s", job_id, job_title, repr(e))
-            logger.error(
-                "analysis batch aborted selected_count=%s success_count=%s failed_count=%s",
-                len(jobs),
-                len(completed) + len(degraded),
-                len(failed),
-            )
-            break
+            consecutive_failures += 1
+            if consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+                logger.error(
+                    "analysis batch aborted selected_count=%s success_count=%s failed_count=%s",
+                    len(jobs),
+                    len(completed) + len(degraded),
+                    len(failed),
+                )
+                break
 
     if failed and (completed or degraded):
         status = "partial"
@@ -130,19 +138,28 @@ def get_recommendations_by_profile(db: Session, request: RecommendationRequest):
     recommendations = []
 
     for job, analysis in rows:
-        context = RecommendationContext(
-            job_id=job.id,
-            title=job.title,
-            company=job.company,
-            location=job.location,
-            role=analysis.role,
-            tech_stack=analysis.tech_stack,
-            language_requirement=analysis.language_requirement,
-            visa_sponsorship=analysis.visa_sponsorship,
-        )
-
-        score = scorer.score(context, request)
-        recommendation = builder.build(context, score)
+        job_id, title, company = job.id, job.title, job.company
+        try:
+            context = RecommendationContext(
+                job_id=job_id,
+                title=title,
+                company=company,
+                location=job.location,
+                role=analysis.role,
+                tech_stack=analysis.tech_stack,
+                language_requirement=analysis.language_requirement,
+                visa_sponsorship=analysis.visa_sponsorship,
+            )
+            score = scorer.score(context, request)
+            recommendation = builder.build(context, score)
+        except Exception as e:
+            # Keep the posting visible instead of failing the whole list.
+            logger.error(
+                "recommendation failed job_id=%s error_type=%s",
+                job_id,
+                type(e).__name__,
+            )
+            recommendation = builder.build_unscored(job_id, title, company)
         recommendations.append(recommendation)
 
     recommendations.sort(key=lambda x: x["match_score"], reverse=True)
