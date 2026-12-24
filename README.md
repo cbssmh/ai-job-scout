@@ -449,6 +449,12 @@ docker compose up --build
 ```
 
 This starts the API (`http://localhost:8000`) and the web client (`http://localhost:3000`).
+The posting check screen is also served by the API itself at
+`http://localhost:8000`, the same way it is deployed.
+
+The old job collection and scoring API (`/jobs`, `/analysis`, `/recommendations`)
+has no authentication and is off by default. Set `LEGACY_API_ENABLED=true` in
+`.env` to use it locally.
 
 ### Tests
 

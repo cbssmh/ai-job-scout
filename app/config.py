@@ -24,6 +24,8 @@ def _read_bool(name: str, default: bool) -> bool:
 @dataclass(frozen=True)
 class Settings:
     provider_analysis_enabled: bool = False
+    # Old collection/scoring API. Off by default: it has no authentication.
+    legacy_api_enabled: bool = False
     llm_provider: str = "nvidia"
 
     openai_api_key: str | None = None
@@ -42,6 +44,7 @@ def load_settings() -> Settings:
     )
     return Settings(
         provider_analysis_enabled=provider_analysis_enabled,
+        legacy_api_enabled=_read_bool("LEGACY_API_ENABLED", default=False),
         llm_provider=os.getenv("LLM_PROVIDER", "nvidia"),
         openai_api_key=(
             os.getenv("OPENAI_API_KEY") if provider_analysis_enabled else None
