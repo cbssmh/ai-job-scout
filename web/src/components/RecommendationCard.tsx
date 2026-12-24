@@ -3,10 +3,9 @@ import type { Recommendation } from "../types";
 
 type Props = {
   job: Recommendation;
-  index: number;
 };
 
-export default function RecommendationCard({ job, index }: Props) {
+export default function RecommendationCard({ job }: Props) {
   const score = job.match_score ?? 0;
 
   const matchLabel =
@@ -39,7 +38,7 @@ export default function RecommendationCard({ job, index }: Props) {
           <div className="min-w-0">
             <h3 className="text-lg font-bold text-white pr-4 leading-snug line-clamp-2">
               <Link
-                href={`/job/${job.id ?? index}`}
+                href={`/job/${job.job_id}`}
                 className="hover:text-cyan-300 transition-colors"
               >
                 {job.title ?? "Untitled Job"}
@@ -126,7 +125,7 @@ export default function RecommendationCard({ job, index }: Props) {
           </span>
 
           <Link
-            href={`/job/${job.id ?? index}`}
+            href={`/job/${job.job_id}`}
             className="text-xs font-bold text-cyan-300 hover:underline flex items-center gap-1"
           >
             View Intelligence Report →

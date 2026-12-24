@@ -1,4 +1,5 @@
 import logging
+import re
 
 import requests
 
@@ -13,10 +14,27 @@ TARGET_KEYWORDS = [
     "full stack",
     "software",
     "data",
+    "database",
     "machine learning",
     "ml",
     "ai",
 ]
+
+
+# Short or ambiguous keywords must be whole words ("ai" is inside "retail").
+WHOLE_WORD_KEYWORDS = {"data", "ml", "ai"}
+
+
+def is_target_title(title: str) -> bool:
+    title_lower = title.lower()
+    return any(
+        re.search(
+            rf"(?<![a-z]){re.escape(keyword)}"
+            + (r"(?![a-z])" if keyword in WHOLE_WORD_KEYWORDS else ""),
+            title_lower,
+        )
+        for keyword in TARGET_KEYWORDS
+    )
 
 
 def fetch_greenhouse_jobs(board_token: str):
@@ -34,9 +52,8 @@ def fetch_greenhouse_jobs(board_token: str):
 
     for i, job in enumerate(data.get("jobs", []), start=1):
         title = job.get("title", "")
-        title_lower = title.lower()
 
-        if not any(keyword in title_lower for keyword in TARGET_KEYWORDS):
+        if not is_target_title(title):
             continue
 
         logger.debug("greenhouse crawl parsing board=%s index=%s title=%s", board_token, i, title)
