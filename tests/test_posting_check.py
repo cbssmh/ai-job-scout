@@ -64,6 +64,10 @@ def test_verdicts(text, expected):
     [
         (SPONSOR, "eligible"),
         ("Visa sponsorship is available.", "eligible"),
+        ("We are happy to sponsor your work visa.", "eligible"),
+        ("We're able to offer visa sponsorship.", "eligible"),
+        ("We are not able to offer visa sponsorship.", "difficult"),
+        ("We are happy to sponsor your work visa if you live in the EU.", "check"),
         ("We are unable to sponsor visas.", "difficult"),
         ("We cannot offer visa sponsorship.", "difficult"),
         ("No visa sponsorship.", "difficult"),
@@ -94,7 +98,8 @@ TRICKY_VISA = ["We offer visa sponsorship. Unfortunately, this excludes juniors.
 "We do not currently offer relocation or visa sponsorship.","Visa sponsorship: No","We offer visa sponsorship only for EU citizens.",
 "We offer visa sponsorship. This role is not eligible for it.","Candidates requiring sponsorship will not be considered.",
 "We sponsor local meetups and visa questions are answered by HR.","Applicants need a valid EU work permit. We offer visa sponsorship for senior roles.",
-"We offer visa support for your family once you have your own work permit.","We provide visa sponsorship for some locations."]
+"We offer visa support for your family once you have your own work permit.","We provide visa sponsorship for some locations.",
+"We are happy to sponsor visas for senior engineers.","We are not happy to sponsor work visas."]
 
 
 @pytest.mark.parametrize("sentence", TRICKY_LANGUAGE)
