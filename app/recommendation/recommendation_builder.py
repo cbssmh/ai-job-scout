@@ -22,3 +22,20 @@ class RecommendationBuilder:
             "visa_sponsorship": context.visa_sponsorship,
             "reason": "; ".join(score.reason_parts),
         }
+
+    def build_unscored(self, job_id: int, title: str, company: str) -> dict:
+        return {
+            "job_id": job_id,
+            "title": title,
+            "company": company,
+            "role": None,
+            "tech_stack": None,
+            "skill_score": 0,
+            "similarity_score": None,
+            "language_bonus": 0,
+            "visa_bonus": 0,
+            "location_bonus": 0,
+            "match_score": 0,
+            "visa_sponsorship": None,
+            "reason": "판정 실패: 확인 필요",
+        }

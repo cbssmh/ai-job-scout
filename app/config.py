@@ -28,10 +28,11 @@ class Settings:
 
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
 
     nvidia_api_key: str | None = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    nvidia_model: str = "z-ai/glm-5.2"
+    nvidia_model: str = "z-ai/glm-5.3-flash"
 
 
 def load_settings() -> Settings:
@@ -46,6 +47,7 @@ def load_settings() -> Settings:
             os.getenv("OPENAI_API_KEY") if provider_analysis_enabled else None
         ),
         openai_model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+        openai_base_url=os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1",
         nvidia_api_key=(
             os.getenv("NVIDIA_API_KEY") if provider_analysis_enabled else None
         ),
@@ -53,7 +55,7 @@ def load_settings() -> Settings:
             "NVIDIA_BASE_URL",
             "https://integrate.api.nvidia.com/v1",
         ),
-        nvidia_model=os.getenv("NVIDIA_MODEL", "z-ai/glm-5.2"),
+        nvidia_model=os.getenv("NVIDIA_MODEL", "z-ai/glm-5.3-flash"),
     )
 
 

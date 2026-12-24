@@ -25,6 +25,7 @@ export type Recommendation = {
   company?: string;
   location?: string;
   match_score?: number;
+  reason?: string;
   skill_score?: number;
   language_bonus?: number;
   visa_bonus?: number;
