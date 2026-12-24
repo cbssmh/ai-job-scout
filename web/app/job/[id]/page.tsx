@@ -8,7 +8,10 @@ import type { AnalysisResult, Job } from "../../../src/types";
 
 type State =
   | { status: "loading" | "missing" | "error" }
-  | { status: "ready"; job: Job; analysis?: AnalysisResult };
+  | { status: "ready"; job: Job; analysis?: AnalysisResult; analysisFailed: boolean };
+
+// Must match MAX_LLM_DESCRIPTION_CHARS in app/agents/job_analyst.py.
+const MAX_LLM_DESCRIPTION_CHARS = 32000;
 
 // Greenhouse returns entity-escaped HTML. Show it as plain text only.
 function toPlainText(raw: string) {
@@ -25,16 +28,24 @@ export default function JobDetailPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([getJobs(), getAnalysis()])
-      .then(([jobs, analyses]: [Job[], AnalysisResult[]]) => {
-        if (cancelled) return;
-        const job = jobs.find((item) => String(item.id) === id);
-        const analysis = analyses.find((item) => String(item.job_id) === id);
-        setState(job ? { status: "ready", job, analysis } : { status: "missing" });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: "error" });
-      });
+    // The analysis is optional: if only it fails, still show the posting.
+    Promise.allSettled([getJobs(), getAnalysis()]).then(([jobs, analyses]) => {
+      if (cancelled) return;
+      if (jobs.status === "rejected") {
+        setState({ status: "error" });
+        return;
+      }
+      const job = (jobs.value as Job[]).find((item) => String(item.id) === id);
+      if (!job) {
+        setState({ status: "missing" });
+        return;
+      }
+      const analysis =
+        analyses.status === "fulfilled"
+          ? (analyses.value as AnalysisResult[]).find((item) => String(item.job_id) === id)
+          : undefined;
+      setState({ status: "ready", job, analysis, analysisFailed: analyses.status === "rejected" });
+    });
 
     return () => {
       cancelled = true;
@@ -71,7 +82,17 @@ export default function JobDetailPage() {
 
             <section className="mt-8 rounded-2xl border border-white/5 bg-[#111111] p-6">
               <h2 className="text-xl font-bold">AI Analysis</h2>
-              {state.analysis ? (
+              {/* The rule-based fallback reads the whole text, so no notice for it. */}
+              {state.analysis?.analysis_outcome !== "degraded_fallback" &&
+                (state.job.description_raw?.length ?? 0) > MAX_LLM_DESCRIPTION_CHARS && (
+                <p className="mt-2 text-xs text-amber-300">
+                  공고가 길어 LLM 분석에는 원문(HTML 포함) 앞 32,000자만 쓰입니다. 뒤에 있는 비자·언어 조건은
+                  빠졌을 수 있으니 원문을 확인하세요.
+                </p>
+              )}
+              {state.analysisFailed ? (
+                <p className="mt-3 text-red-300">분석 결과를 불러오지 못했습니다.</p>
+              ) : state.analysis ? (
                 <>
                   {state.analysis.analysis_outcome === "degraded_fallback" && (
                     <p className="mt-2 text-xs text-amber-300">

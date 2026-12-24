@@ -18,6 +18,11 @@ class JobCreate(BaseModel):
     posted_at: str | None = Field(default=None, max_length=64)
 
 
+class CrawledJob(JobCreate):
+    # Crawled postings are stored whole. Only the public POST /jobs/ API keeps the cap.
+    description_raw: str
+
+
 class JobResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
