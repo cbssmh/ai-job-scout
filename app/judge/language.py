@@ -49,7 +49,11 @@ _NOT_ONLY = re.compile(r"\bnot (?:only|just|merely)\b", re.I)
 # A language is being asked for without a name we know: "the local language".
 _UNNAMED = re.compile(r"\blanguages?\b(?! model)|sprachkenntnisse|\b\w*sprache\b", re.I)
 _PROGRAMMING = re.compile(r"programming|scripting|query|programmiersprache|markup", re.I)
-_CLAUSE = re.compile(r";|,\s*(?=but\b|while\b|although\b|though\b)|\s+(?=but\b|while\b|although\b)|,(?=[^,]*\b(?:plus|preferred|bonus|nice|advantage))", re.I)
+# "open to learning German" asks for willingness, not for the skill today.
+_WILLING = re.compile(
+    r"\b(?:open|willing|willingness|eager|keen|interested)\b[^,;]{0,15}?\b(?:to learn(?:ing)?|in learning)\s+(\w+)", re.I
+)
+_CLAUSE = re.compile(r"\s+[-–—]\s+(?=[^-–—]{0,30}\b(?:english|german)\b[^-–—]{0,20}\bnot (?:required|needed|necessary))|;|,\s*(?=but\b|while\b|although\b|though\b)|\s+(?=but\b|while\b|although\b)|,(?=[^,]*\b(?:plus|preferred|bonus|nice|advantage))", re.I)
 # "German market" describes a place or a customer, not a skill to have.
 _NOT_A_SKILL = re.compile(
     r"^\W*(?:market|office|compan|customer|client|law|government|team in|site|subsidiar|entity|headquarter)",
@@ -134,6 +138,11 @@ def find_languages(sentence_list: list[str], mine: dict[str, str]) -> list[Findi
                     statuses = dict.fromkeys(names, "met")
                 elif "unclear" in statuses.values():
                     statuses = dict.fromkeys(names, "unclear")
+
+            learning = {name for word in _WILLING.findall(clause) for name in _mentions(word)}
+            for name in learning:
+                if statuses.get(name) == "unmet":
+                    statuses[name] = "unclear"
 
             findings += [Finding("language", n, level, statuses[n], sentence) for n in names]
         # A level with no language we recognise, e.g. "DE: C1".
