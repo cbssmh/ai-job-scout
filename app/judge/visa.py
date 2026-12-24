@@ -18,7 +18,9 @@ _REFUSES = re.compile(
 )
 _OFFERS = re.compile(
     r"\bwe (?:can |will |do )?(?:offer|provide)\b[^.;]{0,50}(?:visa|sponsorship|blue card)"
-    r"|\bwe (?:can |will |do )?sponsor (?:your |a |work )?(?:visas?|work permits?|blue cards?)"
+    r"|\bwe (?:can |will |do )?sponsor (?:(?:your|a|the|work) )*(?:visas?|work permits?|blue cards?)"
+    r"|\bwe(?: are|'re|’re) (?:happy|glad|pleased|able) to (?:sponsor (?:(?:your|a|the|work) )*(?:visas?|work permits?|blue cards?)"
+    r"|(?:offer|provide) (?:visa sponsorship|a blue card))"
     r"|visa (?:sponsorship|support)[^.;]{0,20}\b(?:is )?(?:available|offered|provided)\b",
     re.I,
 )
