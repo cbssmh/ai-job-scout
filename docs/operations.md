@@ -267,9 +267,30 @@ docker compose logs -f web
 Never log environment-variable values, authorization headers, Key Vault secret
 values, partial credentials, encoded values, or credential hashes.
 
+## Deploying
+
+Deployment is manual: **Actions → Production deployment → Run workflow** on
+`main`, after `required-ci` has passed.
+
+It expects:
+
+- resource group `rg-ai-jobscout-dev` with Container App `ca-ai-jobscout-dev`
+  (maximum replicas 1);
+- registry `aijobscoutms2026` (Basic, admin user disabled);
+- `AcrPush` on the registry for the deployer identity, and `AcrPull` for the
+  Container Apps environment identity;
+- the `PROD_*` variables in the GitHub `production` Environment.
+
+If the registry is deleted to save cost, recreate it and both role assignments
+before deploying. The running app also pulls its image from it, so it may fail
+to start from zero while the registry is missing.
+
 ## Azure Runtime Security
 
-Current verified Azure runtime:
+The values below were verified for v2.0.0 in 2026-07 and have not been
+re-verified since.
+
+Verified Azure runtime at that time:
 
 - Container App revision `ca-ai-jobscout-dev--0000011`
 - Active, Healthy, Provisioned; one replica
