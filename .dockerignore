@@ -20,10 +20,13 @@ __pycache__
 *.sqlite3
 jobs.db
 
-node_modules
-.next
-out
-dist
+**/node_modules
+**/.next
+**/out
+**/dist
+**/.env
+**/.env.*
+**/*.db
 
 .DS_Store
 .vscode

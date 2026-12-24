@@ -240,6 +240,8 @@ docker compose logs -f web
 
 Recommendation results are empty:
 
+These routes exist only with `LEGACY_API_ENABLED=true`.
+
 ```bash
 curl http://localhost:8000/jobs/
 curl http://localhost:8000/analysis/

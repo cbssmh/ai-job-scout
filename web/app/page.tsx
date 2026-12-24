@@ -1,253 +1,264 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import RecommendationCard from "../src/components/RecommendationCard";
-import StatsCard from "../src/components/StatsCard";
-import { getJobs, runRecommendations } from "../src/lib/api";
-import type { Job, Recommendation } from "../src/types";
+import { useState } from "react";
+import { checkPosting, type CheckResult, type Finding } from "../src/lib/api";
+
+const MAX_CHARS = 20_000;
+
+// Keep in step with LANGUAGES in app/judge/language.py.
+const LANGUAGES = [
+  "english", "german", "french", "dutch", "spanish", "italian", "portuguese",
+  "polish", "swedish", "danish", "japanese", "korean", "chinese",
+];
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "native"];
+
+// Invented for this demo, not a real company or posting.
+const EXAMPLE = `Junior Backend Engineer (Berlin)
+
+You will build and run our APIs in Python.
+2+ years of experience with backend development.
+Fluent English is required (C1). German is a nice to have.
+We are happy to sponsor your work visa.`;
+
+const VERDICTS = {
+  eligible: { title: "No stated blocker", style: "border-emerald-500/40 bg-emerald-500/10" },
+  check: { title: "Check before applying", style: "border-amber-500/40 bg-amber-500/10" },
+  difficult: { title: "A requirement is not met", style: "border-red-500/40 bg-red-500/10" },
+};
+
+const STATUS: Record<string, string> = {
+  met: "You meet this",
+  unmet: "You do not meet this",
+  unclear: "Unclear, read it yourself",
+  bonus: "Nice to have",
+  bonus_met: "Nice to have, you have it",
+  not_required: "Not required",
+  not_checked: "Not compared",
+};
+
+const FIELD =
+  "rounded-lg border border-white/15 bg-[#181818] px-3 py-2 capitalize focus:border-cyan-400/60 outline-none";
+
+type Row = { id: number; language: string; level: string };
+
+function label(finding: Finding) {
+  if (finding.kind === "visa") return "Visa";
+  if (finding.kind === "experience") return "Experience";
+  const name = finding.subject.charAt(0).toUpperCase() + finding.subject.slice(1);
+  return finding.level ? `${name} ${finding.level}` : name;
+}
 
 export default function HomePage() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
-  const [loadingJobs, setLoadingJobs] = useState(true);
-  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [rows, setRows] = useState<Row[]>([{ id: 0, language: "english", level: "" }]);
+  const [visaNeeded, setVisaNeeded] = useState(false);
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [skills, setSkills] = useState("Python, FastAPI, Docker, AWS");
-  const [countries, setCountries] = useState("Germany");
-  const [visaNeeded, setVisaNeeded] = useState(true);
+  // An old verdict must never sit next to changed inputs.
+  function clearResult() {
+    setResult(null);
+    setError("");
+    setNotice("");
+  }
 
-  useEffect(() => {
-    async function loadJobs() {
-      try {
-        setLoadingJobs(true);
-        const data = await getJobs();
-        setJobs(Array.isArray(data) ? data : []);
-      } catch {
-        setError("jobs 데이터를 불러오지 못했습니다.");
-      } finally {
-        setLoadingJobs(false);
-      }
-    }
+  function updateRow(id: number, change: Partial<Row>) {
+    clearResult();
+    setRows(rows.map((row) => (row.id === id ? { ...row, ...change } : row)));
+  }
 
-    loadJobs();
-  }, []);
+  const languages = Object.fromEntries(
+    rows.filter((r) => r.language && r.level).map((r) => [r.language, r.level]),
+  );
+  const incomplete = rows.some((r) => !r.language || !r.level) || rows.length === 0;
+  const canCheck = text.trim() !== "" && !incomplete && !loading;
 
-  async function handleRunRecommendations() {
-    try {
-      setLoadingRecommendations(true);
-      setError(null);
-
-      const data = await runRecommendations({
-        skills: skills
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        preferred_countries: countries
-          .split(",")
-          .map((c) => c.trim())
-          .filter(Boolean),
-        visa_needed: visaNeeded,
-      });
-
-      setRecommendations(data);
-    } catch {
-      setError("recommendations 실행에 실패했습니다.");
-    } finally {
-      setLoadingRecommendations(false);
+  function useExample() {
+    clearResult();
+    setText(EXAMPLE);
+    if (Object.keys(languages).length === 0) {
+      setRows([{ id: 0, language: "english", level: "C1" }]);
+      setVisaNeeded(true);
+      setNotice("Sample conditions were filled in. Change them to yours.");
     }
   }
 
-  const averageMatchScore = useMemo(() => {
-    if (recommendations.length === 0) return 0;
-    const total = recommendations.reduce(
-      (sum, item) => sum + (item.match_score ?? 0),
-      0
-    );
-    return Math.round(total / recommendations.length);
-  }, [recommendations]);
-
-  const topMatchesCount = useMemo(() => {
-    return recommendations.filter((item) => (item.match_score ?? 0) >= 90)
-      .length;
-  }, [recommendations]);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canCheck) return;
+    clearResult();
+    setLoading(true);
+    try {
+      setResult(await checkPosting({ text, languages, visa_needed: visaNeeded }));
+    } catch (e) {
+      // Network errors and timeouts carry browser-specific messages.
+      const known = e instanceof Error && e.name === "Error";
+      setError(known ? e.message : "Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-black text-white px-4 py-6 md:px-6">
-      <div className="mx-auto max-w-[1440px]">
-        <div>
-          <div className="mb-10">
-            <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-3">
-              AI Job Scout
-            </h1>
-            <p className="text-zinc-400 max-w-2xl">
-              수집한 채용 공고를 내 기술, 희망 국가, 비자 필요 여부와
-              비교합니다.
+    <main className="mx-auto w-full max-w-2xl px-4 py-8">
+      <h1 className="text-3xl font-bold mb-2">AI Job Scout</h1>
+      <p className="text-zinc-400 mb-8">
+        Paste a job posting to see whether its language or visa conditions block you,
+        with the sentence that says so.
+      </p>
+
+      <form onSubmit={submit}>
+        {/* Inputs are locked while checking so the answer matches what is shown. */}
+        <fieldset disabled={loading} className="space-y-6">
+          <div>
+            <div className="flex items-baseline justify-between mb-2">
+              <label htmlFor="posting" className="font-semibold">Job posting</label>
+              <button type="button" onClick={useExample} className="text-sm text-cyan-400 underline">
+                Try an example
+              </button>
+            </div>
+            <textarea
+              id="posting"
+              value={text}
+              maxLength={MAX_CHARS}
+              onChange={(e) => { clearResult(); setText(e.target.value); }}
+              rows={10}
+              placeholder="Paste the whole posting here"
+              className="w-full rounded-lg border border-white/15 bg-[#181818] p-3 focus:border-cyan-400/60 outline-none"
+            />
+            <p className="text-xs text-zinc-500 text-right">
+              {text.length.toLocaleString("en-US")} / {MAX_CHARS.toLocaleString("en-US")}
             </p>
           </div>
 
-          <section className="grid gap-4 md:grid-cols-3 mb-8">
-            <StatsCard
-              label="Stored Jobs"
-              value={jobs.length}
-              subtext="현재 저장된 채용 공고 수"
-            />
-            <StatsCard
-              label="Average Match Score"
-              value={`${averageMatchScore}%`}
-              accent="cyan"
-              subtext="추천 결과 평균 점수"
-            />
-            <StatsCard
-              label="Top Matches"
-              value={topMatchesCount}
-              accent="purple"
-              subtext="90점 이상 추천 공고"
-            />
-          </section>
-
-          <section className="rounded-2xl border border-white/5 bg-[#111111] p-6 mb-8">
-            <div className="flex items-start justify-between gap-4 mb-6 flex-col md:flex-row md:items-center">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-2">
-                  Recommendation Engine
-                </p>
-                <h2 className="text-2xl font-bold">Run Recommendations</h2>
-              </div>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="block text-sm text-zinc-400 mb-2">
-                  Skills
-                </label>
-                <input
-                  value={skills}
-                  onChange={(e) => setSkills(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#181818] px-4 py-3 outline-none focus:border-cyan-400/40"
-                  placeholder="Python, FastAPI, Docker"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-zinc-400 mb-2">
-                  Preferred Countries
-                </label>
-                <input
-                  value={countries}
-                  onChange={(e) => setCountries(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#181818] px-4 py-3 outline-none focus:border-cyan-400/40"
-                  placeholder="Germany, Netherlands"
-                />
-              </div>
-            </div>
-
-            <label className="flex items-center gap-3 mt-4">
-              <input
-                type="checkbox"
-                checked={visaNeeded}
-                onChange={(e) => setVisaNeeded(e.target.checked)}
-              />
-              <span className="text-sm text-zinc-300">
-                Visa sponsorship needed
-              </span>
-            </label>
-
-            <button
-              onClick={handleRunRecommendations}
-              disabled={loadingRecommendations}
-              className="mt-6 rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-black disabled:opacity-50 hover:brightness-110 transition"
-            >
-              {loadingRecommendations ? "Running..." : "Run Recommendation Engine"}
-            </button>
-          </section>
-
-          {error && (
-            <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300">
-              {error}
-            </div>
-          )}
-
-          <section className="mb-10">
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-2">
-                  Ranked Output
-                </p>
-                <h2 className="text-2xl font-bold">Recommended Jobs</h2>
-              </div>
-
-              <span className="text-sm text-zinc-500">
-                {recommendations.length} results
-              </span>
-            </div>
-
-            {recommendations.length === 0 ? (
-              <div className="rounded-2xl border border-white/5 bg-[#111111] p-6 text-zinc-400">
-                아직 추천 결과가 없습니다. 위에서 추천을 실행하세요.
-              </div>
-            ) : (
-              <div className="grid gap-4 xl:grid-cols-2">
-                {recommendations.map((job) => (
-                  <RecommendationCard
-                    key={job.job_id}
-                    job={job}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-2">
-                  Source Data
-                </p>
-                <h2 className="text-2xl font-bold">Stored Jobs</h2>
-              </div>
-
-              <span className="text-sm text-zinc-500">
-                {loadingJobs ? "Loading..." : `${jobs.length} jobs`}
-              </span>
-            </div>
-
-            {loadingJobs ? (
-              <div className="rounded-2xl border border-white/5 bg-[#111111] p-6 text-zinc-400">
-                jobs 불러오는 중...
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {jobs.map((job, index) => (
-                  <div
-                    key={job.id ?? index}
-                    className="rounded-xl border border-white/5 bg-[#111111] p-5 hover:bg-[#161616] transition-colors"
+          <div>
+            <p className="font-semibold mb-1">Languages you speak</p>
+            <p className="text-sm text-zinc-500 mb-3">Add all of them. A missing one counts as not spoken.</p>
+            <div className="space-y-2">
+              {rows.map((row) => (
+                <div key={row.id} className="flex gap-2">
+                  <select
+                    aria-label="Language"
+                    value={row.language}
+                    onChange={(e) => updateRow(row.id, { language: e.target.value })}
+                    className={`${FIELD} flex-1`}
                   >
-                    <h3 className="text-lg font-semibold">
-                      {job.title ?? "Untitled Job"}
-                    </h3>
-                    <p className="text-sm text-zinc-400 mt-1">
-                      {job.company ?? "Unknown Company"} ·{" "}
-                      {job.location ?? "Location not specified"}
-                    </p>
+                    <option value="">Language</option>
+                    {LANGUAGES.filter(
+                      (name) => name === row.language || !rows.some((r) => r.language === name),
+                    ).map((name) => (
+                      <option key={name} value={name}>{name.charAt(0).toUpperCase() + name.slice(1)}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Level"
+                    value={row.level}
+                    onChange={(e) => updateRow(row.id, { level: e.target.value })}
+                    className={`${FIELD} flex-1`}
+                  >
+                    <option value="">Level</option>
+                    {LEVELS.map((level) => (
+                      <option key={level} value={level}>{level}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    aria-label="Remove language"
+                    disabled={rows.length === 1}
+                    onClick={() => { clearResult(); setRows(rows.filter((r) => r.id !== row.id)); }}
+                    className="px-3 text-zinc-500 disabled:opacity-30"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={rows.length >= LANGUAGES.length}
+              onClick={() => {
+                clearResult();
+                setRows([...rows, { id: Math.max(0, ...rows.map((r) => r.id)) + 1, language: "", level: "" }]);
+              }}
+              className="mt-2 text-sm text-cyan-400 underline"
+            >
+              Add a language
+            </button>
+          </div>
 
-                    {job.url && (
-                      <a
-                        href={job.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-block mt-4 text-sm text-cyan-400 hover:underline"
-                      >
-                        Open original posting →
-                      </a>
-                    )}
-                  </div>
-                ))}
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={visaNeeded}
+              onChange={(e) => { clearResult(); setVisaNeeded(e.target.checked); }}
+              className="h-4 w-4"
+            />
+            I need visa sponsorship
+          </label>
+
+          <button
+            type="submit"
+            disabled={!canCheck}
+            className="w-full rounded-lg bg-cyan-500 py-3 font-semibold text-black disabled:opacity-40"
+          >
+            {loading ? "Loading…" : "Check posting"}
+          </button>
+        </fieldset>
+      </form>
+
+      <div aria-live="polite" className="mt-4">
+        {notice && <p className="text-sm text-amber-300">{notice}</p>}
+        {!canCheck && !loading && (
+          <p className="text-sm text-zinc-500">
+            {incomplete ? "Choose a language and level for every row." : "Paste a posting to check it."}
+          </p>
+        )}
+        {loading && (
+          <p className="text-sm text-zinc-400">
+            The first check can take a while if the server is waking up.
+          </p>
+        )}
+        {error && <p role="alert" className="text-red-400">{error}</p>}
+
+        {result && (
+          <section className="mt-4 space-y-4">
+            <div className={`rounded-xl border p-5 ${VERDICTS[result.verdict].style}`}>
+              <h2 className="text-2xl font-bold">{VERDICTS[result.verdict].title}</h2>
+              <ul className="mt-2 list-disc pl-5 text-zinc-300">
+                {result.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+              </ul>
+            </div>
+
+            {result.findings.map((finding, i) => (
+              <div key={i} className="rounded-xl border border-white/10 bg-[#111111] p-4">
+                <p className="text-sm font-semibold">
+                  {label(finding)}
+                  <span className="ml-2 font-normal text-zinc-400">
+                    {STATUS[finding.status] ?? finding.status}
+                  </span>
+                </p>
+                <blockquote className="mt-2 border-l-2 border-white/20 pl-3 text-zinc-300 break-words">
+                  {finding.evidence}
+                </blockquote>
               </div>
-            )}
+            ))}
+
+            <p className="text-sm text-zinc-500">Not compared: {result.not_checked.join(", ")}.</p>
           </section>
-        </div>
+        )}
       </div>
+
+      <footer className="mt-10 border-t border-white/10 pt-4 text-sm text-zinc-500">
+        <p className="font-semibold text-zinc-400">Limits</p>
+        <ul className="list-disc pl-5">
+          <li>It follows fixed rules and can miss or misread indirect wording. Read the posting too.</li>
+          <li>Language levels have only been checked with English and German postings.</li>
+          <li>It only knows what the text says. It is not a hiring chance or a visa decision.</li>
+          <li>The posting you paste is not saved.</li>
+        </ul>
+      </footer>
     </main>
   );
 }
