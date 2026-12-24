@@ -412,6 +412,12 @@ See the [scoring system](docs/scoring-system.md) for the exact rules and example
 
 ---
 
+## Known Limit: Long Job Descriptions
+
+Crawled postings are stored whole, but LLM analysis reads only the first 32,000
+characters (HTML included), so later visa or language conditions can be missed.
+The job detail page shows a notice for such postings.
+
 ## Run Locally
 
 ### Python
