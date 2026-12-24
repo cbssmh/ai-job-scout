@@ -48,10 +48,10 @@ The current comparison is exact and case-sensitive for `possible`.
 `_calculate_location_bonus()` returns:
 
 - `0` when the request has no preferred countries.
-- `10` when `LocationParser.extract_country(location)` matches one of the lowercased preferred countries.
+- `10` when any part returned by `LocationParser.extract_parts(location)` matches one of the lowercased preferred countries.
 - `0` otherwise.
 
-`LocationParser.extract_country()` splits a location string by comma and returns the last non-empty part lowercased. For example, `Berlin, Germany` becomes `germany`.
+`LocationParser.extract_parts()` splits a location string on commas, semicolons, slashes, pipes, parentheses, and spaced dashes, then lowercases each part. For example, `Remote - Germany` becomes `remote` and `germany`.
 
 ## Total Score
 
@@ -126,7 +126,7 @@ match_score = 100
 
 - Missing tech stack returns `skill_score=0`.
 - Empty preferred countries always return `location_bonus=0`.
-- A location without commas is treated as the country value after lowercasing.
+- A location without separators is treated as a single part after lowercasing.
 - `visa_sponsorship="Possible"` does not receive the visa bonus because the active check is case-sensitive.
 - Partial skill names do not match. `node` does not match `node.js` unless both strings normalize to the same exact value before scoring.
 

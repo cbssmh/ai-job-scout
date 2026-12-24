@@ -1,4 +1,5 @@
 import json
+import re
 from app.domain.analysis_outcome import (
     ANALYSIS_OUTCOME_DEGRADED_FALLBACK,
     ANALYSIS_OUTCOME_PROVIDER_SUCCESS,
@@ -48,6 +49,13 @@ def _clean_json_text(text: str) -> str:
     return text.strip()
 
 
+def _mentions_tech(tech: str, combined: str, original: str) -> bool:
+    if tech == "go":
+        # "go" is also an English verb, so require the language's spelling.
+        return bool(re.search(r"\bGo\b(?![ -][Tt]o\b)|(?i:\bgolang\b)", original))
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(tech)}(?![a-z0-9])", combined))
+
+
 def analyze_job_text_rule_based(text: str, title: str = "") -> dict:
     combined = f"{title}\n{text}".lower()
 
@@ -69,7 +77,10 @@ def analyze_job_text_rule_based(text: str, title: str = "") -> dict:
         "node.js",
         "nodejs",
     ]
-    found_tech = [tech for tech in tech_candidates if tech in combined]
+    original = f"{title}\n{text}"
+    found_tech = [
+        tech for tech in tech_candidates if _mentions_tech(tech, combined, original)
+    ]
 
     role = "Unknown"
     if "backend" in combined or "api engineer" in combined:

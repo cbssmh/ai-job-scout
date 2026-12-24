@@ -82,8 +82,8 @@ class RecommendationScorer:
         if not preferred_countries_lower:
             return 0
 
-        job_country = LocationParser.extract_country(location)
-        if job_country in preferred_countries_lower:
+        location_parts = LocationParser.extract_parts(location)
+        if location_parts.intersection(preferred_countries_lower):
             return 10
 
         return 0
