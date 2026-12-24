@@ -28,6 +28,10 @@ The result is a completed **development-environment cloud operations case study*
 
 ---
 
+## Current Deployment Status
+
+**Azure deployment is paused (2026-12-24).** The Azure Container Registry used by the pipeline no longer exists, so the deployment workflow runs only on manual dispatch and no live demo is offered. The Azure sections below describe what was validated in 2026-07, not a currently running service. To run the application, see [Run Locally](#run-locally).
+
 ## Release Status
 
 | Workstream | Status |
