@@ -43,6 +43,13 @@ _REQUIRED = re.compile(
     r"|command of|knowledge|skills|level|very good|excellent|erforderlich|voraussetz|kenntnisse|fließend|sicher",
     re.I,
 )
+# "Fluent" with no level counts as met from C1, unless the wording asks for more.
+_FLUENT = re.compile(r"\bfluen(?:t|cy|tly)\b|fließend", re.I)
+_BEYOND_FLUENT = re.compile(r"native|flawless|perfect|exceptional|mother[- ]tongue|muttersprach", re.I)
+# "native or fluent" is satisfied by fluency.
+_EITHER_NATIVE = re.compile(
+    r"\bnative(?:[- ]level)? (?:or|/) ?(?:\w+ )?fluen|\bfluent(?: \w+)? (?:or|/) ?native\b", re.I
+)
 # Words that make "optional" or "not required" unsafe to believe on their own.
 _STRONG = re.compile(r"requir|\bmust\b|mandatory|essential|erforderlich|voraussetz", re.I)
 _NOT_ONLY = re.compile(r"\bnot (?:only|just|merely)\b", re.I)
@@ -99,7 +106,8 @@ def find_languages(sentence_list: list[str], mine: dict[str, str]) -> list[Findi
                 continue
 
             levels = set(_LEVEL.findall(clause.upper() if re.search(r"\b[abc][12]\b", clause) else clause))
-            if _NATIVE.search(clause):
+            either_native = bool(_EITHER_NATIVE.search(clause))
+            if _NATIVE.search(clause) and not either_native:
                 levels.add("native")
             ordered = sorted(levels, key=LEVELS.index)
 
@@ -131,6 +139,17 @@ def find_languages(sentence_list: list[str], mine: dict[str, str]) -> list[Findi
                     statuses[name] = "unclear"
                 else:
                     statuses[name] = _compare(level, mine.get(name))
+
+            fluent_is_enough = (
+                level is None
+                and not ambiguous
+                and bool(_FLUENT.search(clause))
+                and (either_native or not _BEYOND_FLUENT.search(clause))
+            )
+            if fluent_is_enough:
+                for name in names:
+                    if statuses[name] == "unclear" and mine.get(name) == "C1":
+                        statuses[name] = "met"
 
             if len(names) > 1 and re.search(r"\bor\b|\boder\b", clause, re.I):
                 # Any one of the listed languages is enough.

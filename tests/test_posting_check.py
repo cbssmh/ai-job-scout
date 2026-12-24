@@ -46,7 +46,12 @@ def test_level_below_requirement_is_difficult(text):
         ("No German required. English level B2 is required.", "eligible"),
         ("English C1 required, German is a plus.", "eligible"),
         ("You speak English or German at B2 level.", "eligible"),
-        ("Fluent English is required.", "check"),  # "fluent" has no agreed level
+        ("Fluent English is required.", "eligible"),  # "fluent" counts from C1
+        ("Native or fluent English is required.", "eligible"),
+        ("Fluent or native English is required.", "eligible"),
+        ("Perfectly fluent English is required.", "check"),
+        ("Good English skills are required.", "check"),
+        ("Native English is required.", "difficult"),
         ("We serve the German market.", "check"),
         ("We build APIs in Python.", "check"),
         ("", "check"),
