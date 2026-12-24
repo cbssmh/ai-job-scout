@@ -254,7 +254,7 @@ export default function HomePage() {
         <p className="font-semibold text-zinc-400">Limits</p>
         <ul className="list-disc pl-5">
           <li>It follows fixed rules and can miss or misread indirect wording. Read the posting too.</li>
-          <li>"Fluent" without a level is counted as met from C1.</li>
+          <li>&ldquo;Fluent&rdquo; without a level is counted as met from C1.</li>
           <li>Language levels have only been checked with English and German postings.</li>
           <li>It only knows what the text says. It is not a hiring chance or a visa decision.</li>
           <li>The posting you paste is not saved.</li>
