@@ -17,16 +17,18 @@ services:
       retries: 3
       start_period: 10s
 
-  dashboard:
-    build: .
-    container_name: ai-job-scout-dashboard
-    command: streamlit run frontend/dashboard.py --server.port 8501 --server.address 0.0.0.0
+  web:
+    image: node:22-alpine
+    container_name: ai-job-scout-web
+    working_dir: /web
+    command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0"
     ports:
-      - "8501:8501"
+      - "3000:3000"
     volumes:
-      - .:/app
-    env_file:
-      - .env
+      - ./web:/web
+      # keep container-built packages out of the host checkout
+      - /web/node_modules
+      - /web/.next
     depends_on:
       api:
         condition: service_healthy

@@ -1,6 +1,6 @@
 # AI Job Scout Next.js Client
 
-This directory contains an additional React/Next.js client for the FastAPI backend. It is separate from the Streamlit dashboard used by Docker Compose.
+This directory contains the React/Next.js client for the FastAPI backend. `docker compose up` starts it together with the API.
 
 ## Role
 
