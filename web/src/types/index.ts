@@ -29,6 +29,4 @@ export type Recommendation = {
   language_bonus?: number;
   visa_bonus?: number;
   location_bonus?: number;
-  matched_skills?: string[];
-  missing_skills?: string[];
 };
