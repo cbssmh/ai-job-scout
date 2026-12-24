@@ -205,11 +205,10 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="grid gap-4 xl:grid-cols-2">
-                {recommendations.map((job, index) => (
+                {recommendations.map((job) => (
                   <RecommendationCard
-                    key={job.id ?? index}
+                    key={job.job_id}
                     job={job}
-                    index={index}
                   />
                 ))}
               </div>

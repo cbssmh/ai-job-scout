@@ -1,5 +1,6 @@
 export type Job = {
   id?: number | string;
+  description_raw?: string;
   title?: string;
   company?: string;
   location?: string;
@@ -8,6 +9,9 @@ export type Job = {
 
 export type AnalysisResult = {
   id?: number | string;
+  job_id: number;
+  summary?: string;
+  analysis_outcome?: string;
   role?: string;
   tech_stack?: string | string[];
   experience_level?: string;
@@ -16,7 +20,7 @@ export type AnalysisResult = {
 };
 
 export type Recommendation = {
-  id?: number | string;
+  job_id: number;
   title?: string;
   company?: string;
   location?: string;
